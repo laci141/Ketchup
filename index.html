@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Ketchup Viewer – telefonos próba</title><style>html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #1b1b1b;
+  color: #ddd;
+  font-family: system-ui, sans-serif;
+}
+
+#ketchup-viewer {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+#ketchup-viewer-status {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: 1.5em;
+  text-align: center;
+}
+
+#ketchup-viewer-status:empty {
+  display: none;
+}
+
+#proba-sav{position:absolute;top:0;left:0;right:0;z-index:10;background:rgba(20,20,20,.88);color:#eee;font:14px system-ui,sans-serif;padding:8px 10px;display:flex;gap:8px;align-items:center}
+#proba-sav button{font:14px system-ui,sans-serif;padding:6px 10px}</style></head>
+<body>
+<div id="proba-sav"><span>Ketchup Viewer 0.6.7 próba, konyha mintamodell.</span><button id="bezar-gomb" type="button">Bezár</button></div>
+<canvas id="ketchup-viewer" aria-label="Ketchup Viewer"></canvas>
+<p id="ketchup-viewer-status" role="status">Ketchup Viewer betöltése…</p>
+<script type="module">
+const COUNTS={wasm:29,glue:1,model:2};
+const status=document.getElementById("ketchup-viewer-status");
+document.getElementById("bezar-gomb").onclick=()=>document.getElementById("proba-sav").remove();
+async function loadB64(name){const n=COUNTS[name];const texts=await Promise.all(Array.from({length:n},(_,i)=>fetch("parts/"+name+"-"+String(i).padStart(2,"0")+".txt").then(r=>{if(!r.ok)throw new Error(name+" rész "+i+": "+r.status);return r.text();})));return texts.join("");}
+function bytes(b64){const bin=atob(b64);const out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out;}
+try{
+  status.textContent="Ketchup Viewer betöltése… (modell)";
+  const modelBytes=bytes(await loadB64("model"));
+  const realFetch=window.fetch.bind(window);
+  window.fetch=async(input,init)=>{const url=typeof input==="string"?input:(input&&input.url)||"";
+    if(String(url).includes("ketchup-viewer.local")){const r=new Response(modelBytes,{status:200,headers:{"Content-Type":"application/octet-stream","Content-Length":String(modelBytes.length)}});try{Object.defineProperty(r,"url",{value:"https://ketchup-viewer.local/model.ketchup-view"});}catch(e){}return r;}
+    return realFetch(input,init);};
+  if(!location.search.includes("model=")){try{history.replaceState(null,"","?model=https%3A%2F%2Fketchup-viewer.local%2Fmodel.ketchup-view");}catch(e){}}
+  status.textContent="Ketchup Viewer betöltése… (program)";
+  const glue=bytes(await loadB64("glue"));
+  const wasm=bytes(await loadB64("wasm"));
+  const mod=await import(URL.createObjectURL(new Blob([glue],{type:"text/javascript"})));
+  await mod.default(wasm);
+  status.textContent="";
+  await mod.start(document.getElementById("ketchup-viewer"),"https://ketchup-viewer.local");
+}catch(error){status.textContent="A Ketchup Viewer ebben a böngészőben nem indult el (WebAssembly és WebGPU vagy WebGL2 kell). Hiba: "+String(error);}
+</script></body></html>
