@@ -33,11 +33,11 @@
 #proba-sav{position:absolute;top:0;left:0;right:0;z-index:10;background:rgba(20,20,20,.88);color:#eee;font:14px system-ui,sans-serif;padding:8px 10px;display:flex;gap:8px;align-items:center}
 #proba-sav button{font:14px system-ui,sans-serif;padding:6px 10px}</style></head>
 <body>
-<div id="proba-sav"><span>Ketchup Viewer 0.6.7 próba, konyha mintamodell.</span><button id="bezar-gomb" type="button">Bezár</button></div>
+<div id="proba-sav"><span>Ketchup Viewer 0.6.7 próba, studio desk mintamodell.</span><button id="bezar-gomb" type="button">Bezár</button></div>
 <canvas id="ketchup-viewer" aria-label="Ketchup Viewer"></canvas>
 <p id="ketchup-viewer-status" role="status">Ketchup Viewer betöltése…</p>
 <script type="module">
-const COUNTS={wasm:29,glue:1,model:2};
+const COUNTS={wasm:29,glue:1,model:3};
 const status=document.getElementById("ketchup-viewer-status");
 document.getElementById("bezar-gomb").onclick=()=>document.getElementById("proba-sav").remove();
 async function loadB64(name){const n=COUNTS[name];const texts=await Promise.all(Array.from({length:n},(_,i)=>fetch("parts/"+name+"-"+String(i).padStart(2,"0")+".txt").then(r=>{if(!r.ok)throw new Error(name+" rész "+i+": "+r.status);return r.text();})));return texts.join("");}
