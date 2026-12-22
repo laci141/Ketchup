@@ -19,13 +19,14 @@ const IMPORTS: [(AppCommand, &str); 8] = [
     (AppCommand::ImportBlenderGlb, "file-short-glb"),
 ];
 
-const EXPORTS: [(AppCommand, &str); 8] = [
+const EXPORTS: [(AppCommand, &str); 9] = [
     (AppCommand::ExportExactStep, "file-short-step"),
     (AppCommand::ExportExactIges, "file-short-iges"),
     (AppCommand::ExportMeshStl, "file-short-stl"),
     (AppCommand::ExportPrintThreeMf, "file-short-3mf"),
     (AppCommand::ExportBlenderGlb, "file-short-glb"),
     (AppCommand::ExportSketchupDae, "file-short-dae"),
+    (AppCommand::ExportSketchupSkp, "file-short-skp"),
     (AppCommand::ExportDrawingDxf, "file-short-dxf-profiles"),
     (
         AppCommand::ExportPresentationImage,
@@ -76,6 +77,17 @@ impl KetchupApp {
         ui.menu_button(self.catalog.text("menu-file-manufacturing"), |ui| {
             for (command, key) in MANUFACTURING {
                 self.menu_command_as(ui, command, key);
+            }
+            let jaf = self.catalog.text("file-jaf-zip");
+            if ui
+                .add_enabled(
+                    self.command_enabled(AppCommand::ExportHomagMpr),
+                    egui::Button::new(jaf),
+                )
+                .clicked()
+            {
+                self.export_from_menu("jaf-zip", Self::export_jaf_to);
+                ui.close();
             }
             self.homag_router_tool_field(ui);
             ui.separator();

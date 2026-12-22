@@ -14,19 +14,46 @@
 
 Ketchup is a 2D/3D modeler for anyone who designs things to be made: furniture, cabinets, a garden studio, a timber-frame house, a machine part. You can draw by hand, describe the model in a few lines of a rule program, or let the AI assistant you already use build it for you. Every change, by hand or by AI, goes through the same checks and the same Undo. When the design is ready, Ketchup gives you drawing sets, cut lists, material takeoffs, quotes and files for CNC machines, and a Viewer package you can send to a customer.
 
+## A studio desk designed by voice
+
+A musician described the desk they wanted, right down to the pull-out piano tray. We used [VoiceJar](https://voicejar.net/) to record and transcribe the spoken instructions. **An AI assistant built the entire Ketchup model from that text. Nobody drew or edited it by hand.** JAF Holz CNC-milled and delivered the parts.
+
+<table>
+  <tr>
+    <th width="30%">Ketchup model</th>
+    <th width="30%">Finished desk</th>
+    <th width="40%">Desk in use</th>
+  </tr>
+  <tr>
+    <td><img src="pic/studio-desk-model.png" alt="Perspective view of the Ketchup model showing the recessed shelf and cable openings"></td>
+    <td><img src="pic/studio-desk-built.jpg" alt="The assembled oak desk before the equipment was installed"></td>
+    <td><img src="pic/studio-desk-in-use.jpg" alt="The desk with the piano keyboard pulled out and a monitor between the speakers"></td>
+  </tr>
+</table>
+
+The musician designed the desk around their own equipment. After assembly, we added just one part: a low board across the back to stop the desk swaying from side to side.
+
+[Explore the model in your browser](https://voicejar.net/studio-desk/) or [download it for Ketchup Viewer](viewer/samples/studio-desk.ketchup-view). The second scene shows all 14 parts laid out separately.
+
 > [!NOTE]
 > Ketchup is young and changes quickly. It is usable for the jobs described below, but expect rough edges, and keep copies of important work: the file format can still change between versions. What it does not do yet is listed [near the end](#what-ketchup-does-not-do-yet).
 
-## What's new in 0.6.4
+## What's new in 0.6.7
 
-0.6.4 fixes **Hatch into drawing** and drawing on layer 0 for the same user trying 0.6.3: a click fills the area it is in, also inside a larger area on another layer and in a DWG of more than 200,000 lines, and drawing on a layer 0 that has only blocks works. 0.6.3 fixed a click right after taking up Hatch. 0.6.2 brought drafting fixes from the same user trying 0.6.1, and woodWOP programs for parts JAF Holz mills:
+**File > Export > SKP (SketchUp 2017)** writes a native SketchUp model without SketchUp installed. SketchUp 2017 and newer open it (checked in SketchUp 2018 and 2023) in millimetres, with equal parts as shared components that keep their Ketchup names, positions and colours.
 
-- **Draw into a drawing by hand.** In a document that is only a drawing, a rectangle, polygon, line or circle goes into the drawing as its own polyline or line, so it has grips, a window picks it and **Hatch into drawing** fills it with one click inside.
-- **The brush works as AutoCAD's MATCHPROP**: layer, color, lineweight and linetype between any two kinds of object, and pattern, scale and angle between hatches, height and font between texts, style between dimensions.
-- **Bold ISO 3098 is solid on screen** as in the PDF, and a picked text stays shaded for as long as it is picked.
-- **woodWOP for shaped parts**: with a router chosen, outlines other than a rectangle, through holes and openings, notches with rounded corners and parts machined on both faces get programs as JAF Holz writes them.
+### Highlights from 0.6.6
 
-Files from 0.6.3 open in 0.6.4. Everything that changed, with the known issues, is in the [release notes](https://github.com/pietrobb/Ketchup/releases/tag/v0.6.4) and [CHANGELOG.md](CHANGELOG.md).
+Ketchup and Ketchup Viewer are now available in German and Romanian. Choose **Deutsch** or **Română** in **Window > Language** in Ketchup or **Settings** in the Viewer.
+
+### Highlights from 0.6.5
+
+- **Drafting:** copy and paste lines and arcs between drawings while keeping their layers and geometry; place them together and undo the placement in one step.
+- **JAF woodWOP:** setup drawings mark the same front edge for machining both faces, with a different turn-over convention from the separate HOMAG package.
+- **Furniture checks:** see when the fastenings needed to estimate lateral stiffness are not confirmed.
+- **Project drawings and reports:** export drawing sets as PDF/A-2b and see which engineering checks could not be completed because inputs are missing.
+
+See the [release notes and downloads](https://github.com/pietrobb/Ketchup/releases/latest) and [CHANGELOG.md](CHANGELOG.md).
 
 ## What people make with it
 
@@ -107,7 +134,7 @@ From the same model you get a numbered drawing set (**File → Drawings (PDF, DX
 
 Export a `.ketchup-view` package and send it. **Ketchup Viewer** opens it read-only: your customer can orbit the model, switch your saved scenes, pick a part to see its name, material, size and notes, show your dimensions, measure between points, and add comments with arrows and the camera position, then save them in a small file to send back to you, all without being able to change the geometry. The package carries geometry, materials and notes, not your design history or programs.
 
-On Windows the Viewer is installed with Ketchup; on a Mac it is its own download, `Ketchup-Viewer-<version>-macOS.dmg`. An Android app and a static web version that runs entirely in the browser ([hosting guide](viewer/web/HOSTING.md)) share its code in `viewer/`. The web version is in each release from 0.6.5 as `Ketchup-Viewer-<version>-Web.zip`, to unzip onto a web site.
+On Windows the Viewer is installed with Ketchup and is also available as `Ketchup-Viewer-<version>-Portable.zip`; on a Mac it is a separate `Ketchup-Viewer-<version>-macOS.dmg` download. An Android app and a static web version share its code in `viewer/`. To build and host the web version, follow the [hosting guide](viewer/web/HOSTING.md); it is not included in the 0.6.7 downloads.
 
 ### Let your AI assistant model it
 
@@ -122,23 +149,23 @@ See [Connect your AI harness](#connect-your-ai-harness-mcp) below for the one-cl
 - Assemblies with mates, fixed, revolute, prismatic and helical joints, travel limits, gear, belt, chain, rack and lead-screw couplings, swept collision checks and motion studies. The [`hettich-quadro-v6-drawer.ketchup`](examples/hettich-quadro-v6-drawer.ketchup) example is a drawer on real runners you can open and pull.
 - Drawing sheets with front, top, right, isometric, auxiliary, section and detail views. Place angular, radius and diameter dimensions, datums and GD&T frames, or generate grouped hole and cosmetic-thread callouts, from the drawing window, MCP or a rule program. Sheets keep their annotations through Save/Open and edits can be undone; export as SVG, DXF, PDF or DWG.
 - Measurement of distances, volume, mass, centre of mass and moments of inertia, a linear FEA of a part or a joined assembly for its stiffness, stresses and lowest natural frequencies, and steady heat conduction through a part: hold faces at temperatures, heat them or cool them by convection, and read the temperatures and the heat that flows, with the material's conductivity and its source.
-- Exchange: STEP and IGES in and out as exact geometry (STEP keeps assembly structure, names and colours), STL, 3MF, Blender GLB, SketchUp `.skp` files (read, 2013 and newer) without SketchUp installed, COLLADA for SketchUp, and the `.kscene` SketchUp bridge.
+- Exchange: STEP and IGES in and out as exact geometry (STEP keeps assembly structure, names and colours), STL, 3MF, Blender GLB, SketchUp `.skp` files (read, 2013 and newer; written as SketchUp 2017 files, which SketchUp 2017 and newer open) without SketchUp installed, COLLADA for SketchUp, and the `.kscene` SketchUp bridge.
 
 ## Download and try it
 
-1. Download **`Ketchup-0.6.4-Setup.exe`** from the [latest release](https://github.com/pietrobb/Ketchup/releases/latest) and run it. It installs for the current user only, without administrator rights, into `%LOCALAPPDATA%\Programs\Ketchup` and adds **Ketchup** and **Ketchup Viewer** to the Start menu. If you prefer not to install anything, use `Ketchup-0.6.4-Portable.zip` from the same release.
-2. Download **`Ketchup-0.6.4-Examples.zip`** from the release, unpack it, and double-click any `.ketchup` file to open it in Ketchup. Double-click `kitchen.ketchup-view` to open it in Ketchup Viewer.
+1. Download **`Ketchup-<version>-Setup.exe`** from the [latest release](https://github.com/pietrobb/Ketchup/releases/latest) and run it. It installs for the current user only, without administrator rights, into `%LOCALAPPDATA%\Programs\Ketchup` and adds **Ketchup** and **Ketchup Viewer** to the Start menu. If you prefer not to install anything, use `Ketchup-<version>-Portable.zip`, or `Ketchup-Viewer-<version>-Portable.zip` for just the Viewer.
+2. Download **`Ketchup-<version>-Examples.zip`** from the same release, unpack it, and double-click any `.ketchup` file to open it in Ketchup. Double-click `kitchen.ketchup-view` to open it in Ketchup Viewer.
 3. Optional: connect your AI harness (below) and ask it to *"model a 120 × 60 cm desk with two drawers"*.
 
 Requires Windows 10 or 11 x64. The Visual C++ runtime comes with the programs (only the older 0.3.1 also needs the [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist) for x64, 14.29 or later). The installer and the programs are signed by AEON GROUP spol. s r.o. No account, API key or Python is needed. What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
-**On a Mac** (since 0.3.3): download **`Ketchup-0.6.4-macOS.dmg`** from the [0.6.4 release](https://github.com/pietrobb/Ketchup/releases/tag/v0.6.4), open it and drag **Ketchup** into Applications; if you had 0.3.3, delete its `Kečup.app`. **`Ketchup-Viewer-0.6.4-macOS.dmg`** holds **Ketchup Viewer** the same way. Ketchup needs a Mac with Apple Silicon (M1 or newer) and macOS 11 or later; the Viewer also runs on Intel Macs. Both are signed by CENTAURY Plus s.r.o. and notarized by Apple, so they open without a warning. The examples are `Ketchup-0.6.4-Examples.zip` from the same release.
+**On a Mac**: download **`Ketchup-<version>-macOS.dmg`** from the latest release, open it and drag **Ketchup** into Applications. **`Ketchup-Viewer-<version>-macOS.dmg`** holds **Ketchup Viewer** the same way. Ketchup needs a Mac with Apple Silicon (M1 or newer) and macOS 11 or later; the Viewer also runs on Intel Macs. Both are signed by CENTAURY Plus s.r.o. and notarized by Apple. The examples are in the same release.
 
 **On Linux** (since 0.4.0): download **`Ketchup-<version>-Linux-x86_64.tar.gz`** from the release, unpack it anywhere and run `ketchup-app` (Ketchup) or `ketchup-viewer` (Ketchup Viewer) in the folder; the workers and the OCCT libraries are beside them, nothing is installed. It needs an x86-64 Linux with glibc 2.39 or later (Ubuntu 24.04, Debian 13, Fedora 40 or newer), Vulkan drivers and X11 or Wayland: on Ubuntu the packages in [`scripts/linux/runtime-packages.txt`](scripts/linux/runtime-packages.txt). `sha256sum -c SHA256SUMS.txt --ignore-missing` checks the download.
 
 ## Examples you can open right away
 
-The examples are in `Ketchup-0.6.4-Examples.zip` on the [release page](https://github.com/pietrobb/Ketchup/releases/latest) and in the [`examples`](examples) folder. Double-click a file or use **File → Open**.
+The examples are in `Ketchup-<version>-Examples.zip` on the [release page](https://github.com/pietrobb/Ketchup/releases/latest) and in the [`examples`](examples) folder. Double-click a file or use **File → Open**.
 
 | Example | Try it for |
 |---|---|
@@ -228,7 +255,7 @@ Manual tools, rule programs, plugins and AI all change the model through one com
 Honest limits, so you know where it stands next to a mature mechanical CAD such as SolidWorks:
 
 - **Automatic hole callouts read one bore per hole.** A callout describes what the exact part has: a through hole or a flat or drilled bottom, counterbores, a countersink, and a cosmetic or modeled metric thread, grouping equal holes as `4×`. A hole whose wall another cut breaks, that widens below its entry (an undercut or a groove), or that carries two threads is reported with the cut's name and the reason, not guessed; use a reviewed manual note for it. Each callout has a leader to one of its holes in a view that shows the hole as a circle; a hole no view shows as a circle is reported. After a source changes, regenerate its callouts before exporting.
-- **No native SolidWorks or Parasolid files, and no writing of SketchUp `.skp`.** Use STEP or IGES (exact) for CAD exchange; SketchUp `.skp` files are read, and COLLADA or `.kscene` take a model back to SketchUp.
+- **No native SolidWorks or Parasolid files.** Use STEP or IGES (exact) for CAD exchange. SketchUp `.skp` files are read and written; a written `.skp` holds triangles merged into faces, not exact B-Rep or parametric history.
 - **The catalogue of standard mechanical parts is small.** Rule programs can place deep-groove ball bearings 6000 to 6012 and 6200 to 6212, HIWIN MGN9, MGN12 and MGN15 carriages and the mounting holes of their rails, and DIN 69051 ball screw nuts and shafts, NEMA 17 and 23 stepper motors, with the supplier's dimensions, and the outer size of Motedis 20, 30 and 40 mm slot profiles. The library has no rail or slot-profile cross-section: the catalogues do not dimension them and the HIWIN and Motedis terms do not allow their CAD files to be published, so you supply the section from the supplier's CAD file. Ball tracks and seals are not modelled, and other sizes and suppliers come in as STEP.
 - **Simulation is linear.** Load paths, EC5 timber checks, a linear FEA (trusses, frame elements and tetrahedra, up to 65,536 tetrahedra per mesh of an exact part and as many elements as fit 512 MiB of solver memory) and steady heat conduction through one exact part of one material. The FEA finds the stiffness and stresses of a part, or of an assembly whose parts are joined at faces or at their face-to-face mates, and its lowest natural frequencies. A joint is rigid or a spring whose stiffness you give; bolts, contact and friction are not modelled. Not nonlinear, transient thermal, radiation, thermal stress, transient or forced-vibration, or fatigue analysis.
 - **CAM is 2.5D.** Contours, pockets and drilling are cut from the top with one tool per program; there is no 3D surface machining, no adaptive clearing and no tool library. The window's CAM review machines one selected face per program; a connected AI or the headless SDK can list several. Faces bounded by B-spline or ellipse edges are refused, and so is an inside corner whose radius equals the cutter's. woodWOP mills the outline of a blank that is not a rectangle from the rectangle sawn around it, and mills a hole or an opening through a part, round or a rectangle with or without rounded corners, as a pocket that leaves 1 mm to finish by hand (a notch at the edge with only its inner corners rounded runs the pocket past that edge); its production package programs a part machined from both faces as two setups, A underside up and B top up.

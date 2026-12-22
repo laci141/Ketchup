@@ -116,6 +116,8 @@ use slot::Slot;
 use tool_preview::ToolPreview;
 pub use view_settings::{ViewFlag, ViewSettings};
 mod active_tool;
+mod axis_frame;
+pub(crate) use axis_frame::{axis_direction, axis_plane_frame};
 mod app;
 use app::*;
 mod app_state;
@@ -169,6 +171,7 @@ mod slot;
 mod tool_preview;
 mod transform_operation;
 mod validator_ui;
+pub use validator_ui::ValidatorPanelReport;
 use validator_ui::validator_finding_parts;
 mod view_settings;
 mod viewport_feedback;
@@ -260,23 +263,11 @@ pub struct ValidatorPanelFinding {
     pub severity: String,
     pub parts: Vec<String>,
     pub detail: String,
+    sway_warning: Option<validator_ui::SwayWarning>,
     /// The parts named in `parts`, selected when the finding is clicked.
     pub occurrences: Vec<OccurrenceId>,
     /// The clearance volume the finding is about, outlined when clicked.
     pub clearance_volume: Option<ketchup_model::space::ClearanceVolumeId>,
-}
-
-/// The result of one manual validator run, bound to the revision it was run on.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct ValidatorPanelReport {
-    pub revision: u64,
-    pub canonical_digest: String,
-    pub executed: Vec<&'static str>,
-    pub state: String,
-    pub complete: bool,
-    pub issue_count: usize,
-    pub findings: Vec<ValidatorPanelFinding>,
-    pub not_evaluated: Vec<(String, String)>,
 }
 
 fn validator_report(validation: &serde_json::Value) -> ValidatorPanelReport {
@@ -295,7 +286,7 @@ fn validator_report(validation: &serde_json::Value) -> ValidatorPanelReport {
                 .as_array()
                 .into_iter()
                 .flatten()
-                .map(|issue| {
+                .map(move |issue| {
                     let (occurrences, parts) = validator_finding_parts(issue).into_iter().unzip();
                     ValidatorPanelFinding {
                         validator,
@@ -306,6 +297,10 @@ fn validator_report(validation: &serde_json::Value) -> ValidatorPanelReport {
                         clearance_volume: issue["clearance_volume_id"]
                             .as_u64()
                             .map(ketchup_model::space::ClearanceVolumeId),
+                        sway_warning: validator_ui::SwayWarning::from_issue(
+                            &validation[validator],
+                            issue,
+                        ),
                         detail: issue["rule"]
                             .as_str()
                             .or_else(|| issue["evidence"].as_str())
@@ -979,6 +974,7 @@ pub enum AppCommand {
     ExportPrintThreeMf,
     ExportBlenderGlb,
     ExportSketchupDae,
+    ExportSketchupSkp,
     ExportPresentationImage,
     ExportViewer,
     OpenViewerComments,
@@ -1182,6 +1178,12 @@ struct InteractionProjectionCache {
     render_boxes: std::cell::OnceCell<Vec<RenderBox>>,
     frame_bounds: std::cell::OnceCell<Vec<(Vec3, Vec3)>>,
     snap_geometry: scene_snapping::SnapGeometrySlot,
+    selection_measures: RefCell<
+        Option<(
+            BTreeSet<InstancePath>,
+            selection_measures_ui::SelectionMeasures,
+        )>,
+    >,
 }
 
 /// A value typed while the program or an exact solid was still being
@@ -2139,36 +2141,6 @@ impl Default for KetchupApp {
 impl eframe::App for KetchupApp {
     fn update(&mut self, context: &egui::Context, _frame: &mut eframe::Frame) {
         self.ui(context);
-    }
-}
-
-const fn axis_direction(axis: Axis) -> Vec3 {
-    match axis {
-        Axis::X => Vec3 {
-            x: 1.0,
-            y: 0.0,
-            z: 0.0,
-        },
-        Axis::Y => Vec3 {
-            x: 0.0,
-            y: 1.0,
-            z: 0.0,
-        },
-        Axis::Z => Vec3 {
-            x: 0.0,
-            y: 0.0,
-            z: 1.0,
-        },
-    }
-}
-
-/// The two in-plane unit vectors of the rotation plane, ordered so that turning
-/// from the first towards the second is the positive direction about `axis`.
-const fn axis_plane_frame(axis: Axis) -> (Vec3, Vec3) {
-    match axis {
-        Axis::X => (axis_direction(Axis::Y), axis_direction(Axis::Z)),
-        Axis::Y => (axis_direction(Axis::Z), axis_direction(Axis::X)),
-        Axis::Z => (axis_direction(Axis::X), axis_direction(Axis::Y)),
     }
 }
 

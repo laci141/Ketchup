@@ -68,12 +68,14 @@ impl KetchupApp {
             "3mf" => ("file-filter-3mf", "3mf"),
             "glb" => ("file-filter-glb", "glb"),
             "dae" => ("file-filter-dae", "dae"),
+            "skp" => ("file-filter-skp", "skp"),
             "ketchup-view" => ("file-filter-viewer", "ketchup-view"),
             "csv" => ("file-filter-general-bom", "csv"),
             "xlsx" => ("file-filter-cut-list-xlsx", "xlsx"),
             "nc" => ("file-filter-cam-gcode", "nc"),
             "mpr" => ("file-filter-homag-mpr", "mpr"),
             "mpr-zip" => ("file-filter-homag-mpr-zip", "zip"),
+            "jaf-zip" => ("file-jaf-zip", "zip"),
             "btlx" => ("file-filter-btlx", "btlx"),
             "svg" => ("file-filter-svg", "svg"),
             "pdf" => ("file-filter-pdf", "pdf"),
@@ -95,7 +97,9 @@ impl KetchupApp {
             .and_then(|stem| stem.to_str())
             .filter(|stem| !stem.trim().is_empty())
             .unwrap_or("Untitled");
-        let suggested_name = if extension == "mpr" {
+        let suggested_name = if extension == "jaf-zip" {
+            format!("{stem}-JAF.zip")
+        } else if extension == "mpr" {
             format!("{}.mpr", Self::homag_mpr_program_name(stem))
         } else {
             format!("{stem}.{suffix}")
@@ -149,7 +153,7 @@ impl KetchupApp {
         }
         .and_then(|(format, bundle, written)| {
             let report_path = path.with_extension(format!("{format}.loss.txt"));
-            let precondition = ExportBundlePrecondition::capture(path, &report_path)?;
+            let precondition = self.export_precondition(path, &report_path)?;
             let evidence = export_bundle_evidence(
                 b"ketchup.current-profiles-dxf-export.v1",
                 path,
@@ -230,6 +234,14 @@ impl KetchupApp {
         self.export_mesh_to(MeshFormat::Dae, path)
     }
 
+    /// Exports the current visible mesh scene as a native SketchUp 2017 file.
+    pub(crate) fn export_current_model_skp_to(
+        &mut self,
+        path: &Path,
+    ) -> Result<Written, ExportError> {
+        self.export_mesh_to(MeshFormat::Skp, path)
+    }
+
     pub(crate) fn btlx_export_options(&self) -> BtlxExportOptions {
         let profile_processing_request = match self.window.btlx.profile_strategy {
             BtlxProfileStrategy::PortableFreeContour => {
@@ -292,7 +304,7 @@ impl KetchupApp {
                 .artifacts(&snapshot)
                 .map_err(ExportError::failed)?;
             let bend_table_path = path.with_extension("bends.csv");
-            let precondition = ExportBundlePrecondition::capture(path, &bend_table_path)?;
+            let precondition = self.export_precondition(path, &bend_table_path)?;
             let evidence = export_bundle_evidence(
                 b"ketchup.sheet-metal-manufacturing-export.v1",
                 path,
@@ -356,7 +368,7 @@ impl KetchupApp {
                 .drawing_svg(&snapshot)
                 .map_err(ExportError::failed)?;
             let drawing_path = path.with_extension("drawings.svg");
-            let precondition = ExportBundlePrecondition::capture(path, &drawing_path)?;
+            let precondition = self.export_precondition(path, &drawing_path)?;
             let evidence = export_bundle_evidence(
                 b"ketchup.general-fabrication-export.v1",
                 path,
@@ -416,7 +428,7 @@ impl KetchupApp {
                 .drawing_svg(&snapshot)
                 .map_err(ExportError::failed)?;
             let drawing_path = path.with_extension("svg");
-            let precondition = ExportBundlePrecondition::capture(path, &drawing_path)?;
+            let precondition = self.export_precondition(path, &drawing_path)?;
             let evidence = export_bundle_evidence(
                 b"ketchup.weldment-cut-list-export.v1",
                 path,
@@ -477,14 +489,29 @@ impl KetchupApp {
         &mut self,
         path: &Path,
     ) -> Result<Written, ExportError> {
+        self.export_homag_to(path, false)
+    }
+
+    pub(super) fn export_jaf_to(&mut self, path: &Path) -> Result<Written, ExportError> {
+        self.export_homag_to(path, true)
+    }
+
+    fn export_homag_to(&mut self, path: &Path, jaf: bool) -> Result<Written, ExportError> {
         self.side_effect_receipts.clear();
         let snapshot = self.document.current();
         let result = (|| -> Result<Written, ExportError> {
+            if jaf && !Self::is_homag_mpr_package_path(path) {
+                return Err(ExportError::Destination {
+                    requirement: "a .zip package for JAF setups",
+                });
+            }
             Self::validate_homag_mpr_path(path)?;
             let package = Self::is_homag_mpr_package_path(path);
             let options = self.woodwop_options();
             let render = |projection: &GeneralFabricationProjection, snapshot: &Snapshot| {
-                if package {
+                if jaf {
+                    projection.woodwop_mpr_4_0_jaf_zip(snapshot, options)
+                } else if package {
                     projection.woodwop_mpr_4_0_production_zip(snapshot, options)
                 } else {
                     projection.woodwop_mpr_4_0_drill_export(snapshot)
@@ -498,8 +525,16 @@ impl KetchupApp {
             };
             let lost = lost(projection.admit(&snapshot, woodwop))?;
             let expected_sha256 = export_target_sha256(path)?;
-            let title = self.catalog.text("dialog-export-homag-mpr-title");
-            let risk = self.catalog.text("dialog-export-homag-mpr-risk");
+            let title = self.catalog.text(if jaf {
+                "file-jaf-zip"
+            } else {
+                "dialog-export-homag-mpr-title"
+            });
+            let risk = self.catalog.text(if jaf {
+                "dialog-export-jaf-risk"
+            } else {
+                "dialog-export-homag-mpr-risk"
+            });
             self.authorize_path_side_effect(
                 HighRiskClass::ReleaseManufacturingExportWithWarnings,
                 "release-homag-woodwop-mpr",
@@ -535,7 +570,8 @@ impl KetchupApp {
                 ..Written::alone(path)
             })
         })();
-        let result = self.report_export_outcome("homag-mpr", path, result);
+        let format = if jaf { "jaf" } else { "homag-mpr" };
+        let result = self.report_export_outcome(format, path, result);
         self.show_lost(path, &result);
         result
     }
@@ -617,7 +653,7 @@ impl KetchupApp {
                 .map_err(ExportError::failed)?;
             let lost = lost(projection.admit(&snapshot, ShopFormat::Btlx))?;
             let report_path = path.with_extension("btlx.support.txt");
-            let precondition = ExportBundlePrecondition::capture(path, &report_path)?;
+            let precondition = self.export_precondition(path, &report_path)?;
             let mut evidence = btlx.clone();
             evidence.extend_from_slice(support_report.as_bytes());
             self.authorize_export_bundle(

@@ -13,6 +13,7 @@ mod blank_drawing_tests;
 pub(crate) mod btlx_settings;
 mod cad_program;
 mod cam_export;
+pub(crate) mod clipboard;
 mod commands;
 pub(crate) mod connect_ai;
 pub(crate) mod dimension_style;
@@ -138,6 +139,7 @@ pub(crate) mod sheet_preview;
 #[cfg(test)]
 mod sheet_preview_tests;
 mod shell;
+mod skp_export;
 pub(crate) mod skp_import;
 pub(crate) mod spaces_ui;
 #[cfg(test)]
